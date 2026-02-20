@@ -1,0 +1,6 @@
+FROM kalilinux/kali-rolling:latest
+RUN apt update && apt install -y nmap nuclei python3-pip
+COPY . /app
+WORKDIR /app
+RUN pip3 install -r requirements.txt
+CMD ["python3", "DEATHSTROKE.py", "--target", "scanme.nmap.org", "--mode", "LIGHT"]

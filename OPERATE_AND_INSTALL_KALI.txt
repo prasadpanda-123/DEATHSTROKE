@@ -1,0 +1,81 @@
+DEATHSTROKE - Operation & Kali Linux Installation Guide
+
+Purpose:
+- Commands to install dependencies, run the tool, and common troubleshooting steps for Kali Linux.
+
+1) Prerequisites (Kali)
+- Ensure system updated:
+  sudo apt update && sudo apt upgrade -y
+- Install common build dependencies:
+  sudo apt install -y python3 python3-venv python3-pip git build-essential libssl-dev libffi-dev python3-dev nmap
+
+2) Create and activate Python virtualenv (recommended)
+  python3 -m venv venv
+  source venv/bin/activate
+  python -m pip install --upgrade pip
+
+3) Install Python dependencies
+  pip install -r requirements.txt
+
+If pip install fails with binary/build errors, install missing system libs and retry:
+  sudo apt install -y libssl-dev libffi-dev build-essential
+  pip install --no-cache-dir -r requirements.txt
+
+4) Installing external tools used by DEATHSTROKE
+- nmap: already installed via apt above
+- nuclei (ProjectDiscovery): recommended to install latest release
+  # Option A: Install via Go (if Go is installed)
+  GO111MODULE=on go install -v github.com/projectdiscovery/nuclei/v2/cmd/nuclei@latest
+  # Option B: Download binary from https://github.com/projectdiscovery/nuclei/releases
+
+5) Shodan Python package issues
+- If `pip install shodan` fails, try a known-working version:
+  pip install shodan==1.31.0
+- If a wheel build fails, ensure build deps installed:
+  sudo apt install -y python3-dev build-essential
+
+6) Locale / Unicode console errors (common on some setups)
+- If you see UnicodeEncodeError writing emojis to the terminal, set UTF-8 in the environment before running:
+  export LC_ALL=en_US.UTF-8
+  export LANG=en_US.UTF-8
+  export PYTHONIOENCODING=utf-8
+- Or run with redirected output to a file to avoid console encoding issues.
+
+7) Running DEATHSTROKE (safe controlled mode)
+- Quick/light run (no dangerous actions):
+  source venv/bin/activate
+  export SHODAN_API_KEY="<your_shodan_key>"
+  python3 DEATHSTROKE.py --target 127.0.0.1 --lhost 127.0.0.1 --lport 4444 --mode LIGHT
+
+8) Running the C2 handler (if you intentionally want to run the included handler)
+- On Linux/macOS:
+  cd 05_C2 && python3 handler_cluster.py
+- On Windows PowerShell use `;` instead of `&&` or run the commands separately.
+
+9) Nmap python binding and XML output notes
+- python-nmap (the `nmap` Python module) runs nmap as a subprocess and may not accept `-oX` redirection via argument string. Use the library helper `nm.get_nmap_last_output()` to retrieve XML output. DEATHSTROKE handles this internally; if you see "Xml output can't be redirected" it's informational—ensure `nmap` binary is installed (apt install nmap).
+
+10) Troubleshooting common installation errors
+- "No matching distribution found for shodan==1.35.0": try a supported version (e.g., 1.31.0) or relax version pins in `requirements.txt`.
+- "Permission denied" while writing files: ensure script has write permission to working directory or run from a user-owned directory (avoid running as root unless necessary).
+- Long-running nmap scans block execution: run with `--mode LIGHT` for quick scans; adjust aggression levels in code or use timeouts.
+- Playwright dependency issues: if `playwright` errors occur, run `playwright install` after installing system GUI libs, or remove it if not needed.
+
+11) Preparing for GitHub upload
+- Ensure `.gitignore` includes:
+  - __pycache__/
+  - deathstroke_*/
+  - .env
+  - *.log
+- Remove any embedded secrets from source code before commit. Use `.env` or environment variables for `SHODAN_API_KEY`.
+
+12) Quick checklist before running on a real target
+- You must have explicit authorization to run active scans or penetration tools against the target.
+- Prefer `--mode LIGHT` when testing locally.
+- Review the code (especially `deploy_c2` and exploit placeholders) before running outside lab environments.
+
+If you want, I can:
+- Produce a `.env.example` and update `.gitignore` for you.
+- Run a LIGHT-mode test here (I will need your confirmation).
+
+End of file.
